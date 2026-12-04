@@ -10,6 +10,20 @@ const pct = (v) => `${((v || 0) * 100).toFixed(1)}%`;
 
 const round2 = (v) => Math.round((v || 0) * 100) / 100;
 
+const fmtData = (d) => {
+  if (!d) return '—';
+  const [y, m, dd] = String(d).slice(0, 10).split('-');
+  return dd && m && y ? `${dd}/${m}/${y}` : d;
+};
+
+const MODALIDADE_LABELS = {
+  sem_justa_causa: 'Dispensa sem Justa Causa',
+  pedido_demissao: 'Pedido de Demissão',
+  culpa_reciproca: 'Culpa Recíproca',
+  rescisao_indireta: 'Rescisão Indireta',
+  justa_causa: 'Justa Causa',
+};
+
 const PARCELAS_PREDEFINIDAS = [
   'Aviso prévio indenizado',
   'Férias + 1/3 constitucional',
@@ -29,16 +43,38 @@ const PARCELAS_PREDEFINIDAS = [
  * AcordoSimulador — apura INSS e IR sobre o valor do acordo conforme OJ 376 SDI-1 TST
  *
  * Props:
- *   percentualSalarial {number}  — fração salarial do cálculo original (0–1)
- *   verbas             {Array}   — verbas do resultado para pré-popular parcelas indenizatórias
+ *   percentualSalarial {number}  — fração salarial do cálculo original (0–1); usado só como
+ *                                  fallback quando não há verbas para recompor a proporção
+ *   verbas             {Array}   — verbas do resultado (já com exclusões/edições aplicadas)
  *   lapsoMeses         {number}  — meses do contrato (para RRA)
  *   tabelasEncargos    {Object}  — { inss: { faixas, contribuicaoMaxima }, ir } do backend (opcional)
+ *   dados              {Object}  — dados do contrato (admissão, dispensa, salário) para contexto
+ *   modalidade         {string}  — modalidade do cenário em exibição
  */
-export default function AcordoSimulador({ percentualSalarial, verbas, lapsoMeses, tabelasEncargos }) {
+export default function AcordoSimulador({
+  percentualSalarial, verbas, lapsoMeses, tabelasEncargos, dados, modalidade,
+}) {
   const [valorAcordo, setValorAcordo] = useState('');
   const [modoDiscriminacao, setModoDiscriminacao] = useState(false);
   const [inssEmpregadoEmpresa, setInssEmpregadoEmpresa] = useState(false);
   const [irEmpresa, setIrEmpresa] = useState(false);
+  const [mostrarComposicao, setMostrarComposicao] = useState(false);
+
+  // Composição da condenação (verbas ativas) — recomputa a proporção salarial/indenizatória
+  // a partir das verbas exibidas, para refletir exclusões e edições feitas na tela.
+  const composicao = useMemo(() => {
+    const ativas = (verbas || []).filter(v => !v.excluida && v.valor > 0);
+    const salariais = ativas.filter(v => v.natureza === 'salarial');
+    const indenizatorias = ativas.filter(v => v.natureza !== 'salarial');
+    const totalSalarial = round2(salariais.reduce((a, v) => a + v.valor, 0));
+    const totalIndenizatorio = round2(indenizatorias.reduce((a, v) => a + v.valor, 0));
+    const subtotal = round2(totalSalarial + totalIndenizatorio);
+    const pct = subtotal > 0 ? round2(totalSalarial / subtotal) : (percentualSalarial || 0);
+    return { salariais, indenizatorias, totalSalarial, totalIndenizatorio, subtotal, pct };
+  }, [verbas, percentualSalarial]);
+  const pctSalarial = composicao.pct;
+  const pctDivergente =
+    percentualSalarial != null && Math.abs(pctSalarial - percentualSalarial) >= 0.005;
 
   // Parcelas indenizatórias discriminadas no acordo
   const [parcelas, setParcelas] = useState(() =>
@@ -75,7 +111,7 @@ export default function AcordoSimulador({ percentualSalarial, verbas, lapsoMeses
   // Protege INSS/IR: base tributável não pode ser negativa
   const baseSalarialAcordo = modoDiscriminacao
     ? Math.max(0, saldoSalarial)
-    : Math.round(valorAcordoNum * (percentualSalarial || 0) * 100) / 100;
+    : Math.round(valorAcordoNum * pctSalarial * 100) / 100;
 
   const baseIndenizatoriaAcordo = valorAcordoNum - baseSalarialAcordo;
 
@@ -129,10 +165,105 @@ export default function AcordoSimulador({ percentualSalarial, verbas, lapsoMeses
         Simulação de Acordo
         <span className="ml-2 text-xs font-normal bg-indigo-100 text-indigo-700 border border-indigo-200 px-2 py-0.5 rounded">OJ 376 SDI-1 TST</span>
       </h4>
-      <p className="text-xs text-gray-400 mb-4">
+      <p className="text-xs text-gray-400 mb-3">
         A contribuição previdenciária sobre o acordo respeita a proporcionalidade entre parcelas salariais e
         indenizatórias deferidas na condenação (OJ 376 SDI-1 TST).
       </p>
+
+      {/* Contexto do contrato */}
+      {dados && (
+        <div className="grid grid-cols-2 sm:grid-cols-5 gap-3 text-xs bg-gray-50 border border-gray-200 rounded-lg px-4 py-3 mb-4">
+          <div>
+            <p className="campo-label">Admissão</p>
+            <p className="font-mono">{fmtData(dados.dataAdmissao)}</p>
+          </div>
+          <div>
+            <p className="campo-label">Dispensa</p>
+            <p className="font-mono">{fmtData(dados.dataDispensa)}</p>
+          </div>
+          <div>
+            <p className="campo-label">Último salário</p>
+            <p className="font-mono font-semibold">{fmt(dados.ultimoSalario)}</p>
+          </div>
+          <div>
+            <p className="campo-label">Modalidade</p>
+            <p className="font-mono">{MODALIDADE_LABELS[modalidade || dados.modalidade] || modalidade || '—'}</p>
+          </div>
+          <div>
+            <p className="campo-label">Lapso (RRA)</p>
+            <p className="font-mono">{lapsoMeses} meses</p>
+          </div>
+        </div>
+      )}
+
+      {/* Composição da condenação: salarial × indenizatória */}
+      <div className="mb-4 border border-gray-200 rounded-lg">
+        <button
+          type="button"
+          onClick={() => setMostrarComposicao(v => !v)}
+          className="w-full flex items-center justify-between px-4 py-2.5 text-left hover:bg-gray-50 rounded-lg"
+        >
+          <span className="text-sm font-semibold text-primaria">Composição da condenação</span>
+          <span className="flex items-center gap-2 text-xs">
+            <span className="px-2 py-0.5 rounded-full font-semibold bg-blue-100 text-blue-800 border border-blue-200">
+              salarial {pct(pctSalarial)} · {fmt(composicao.totalSalarial)}
+            </span>
+            <span className="px-2 py-0.5 rounded-full font-semibold bg-amber-100 text-amber-800 border border-amber-200">
+              indenizatório {pct(1 - pctSalarial)} · {fmt(composicao.totalIndenizatorio)}
+            </span>
+            <span className="text-gray-400">{mostrarComposicao ? '▲' : '▼'}</span>
+          </span>
+        </button>
+        {mostrarComposicao && (
+          <div className="px-4 pb-4 pt-2 border-t border-gray-100">
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-xs">
+              {[
+                {
+                  titulo: 'Parcelas salariais', lista: composicao.salariais, total: composicao.totalSalarial,
+                  texto: 'text-blue-800', totalCls: 'border-t-2 border-blue-200 bg-blue-50 text-blue-800',
+                },
+                {
+                  titulo: 'Parcelas indenizatórias', lista: composicao.indenizatorias, total: composicao.totalIndenizatorio,
+                  texto: 'text-amber-800', totalCls: 'border-t-2 border-amber-200 bg-amber-50 text-amber-800',
+                },
+              ].map(({ titulo, lista, total, texto, totalCls }) => (
+                <div key={titulo}>
+                  <p className={`font-semibold ${texto} mb-1`}>{titulo}</p>
+                  <table className="w-full">
+                    <tbody>
+                      {lista.length === 0 && (
+                        <tr><td className="text-gray-400 italic py-1">Nenhuma parcela</td></tr>
+                      )}
+                      {lista.map(v => (
+                        <tr key={v.codigo} className="border-t border-gray-100">
+                          <td className="py-1 pr-2 text-gray-700">{v.nome}</td>
+                          <td className="py-1 text-right font-mono whitespace-nowrap">{fmt(v.valor)}</td>
+                        </tr>
+                      ))}
+                      <tr className={totalCls}>
+                        <td className="py-1.5 px-1 font-semibold">Total</td>
+                        <td className="py-1.5 px-1 text-right font-mono font-bold">{fmt(total)}</td>
+                      </tr>
+                    </tbody>
+                  </table>
+                </div>
+              ))}
+            </div>
+            <p className="text-xs text-gray-500 mt-3">
+              Subtotal das verbas: <span className="font-mono font-semibold">{fmt(composicao.subtotal)}</span>.
+              Proporção salarial = {fmt(composicao.totalSalarial)} ÷ {fmt(composicao.subtotal)} ={' '}
+              <span className="font-mono font-semibold">{pct(pctSalarial)}</span>.
+              Honorários, custas, juros e encargos não entram na proporção (OJ 376 SDI-1 TST).
+            </p>
+            {pctDivergente && (
+              <p className="text-xs text-indigo-700 bg-indigo-50 border border-indigo-200 rounded px-3 py-2 mt-2">
+                Proporção recalculada com as verbas exibidas (exclusões e edições aplicadas). O cálculo
+                original indicava {pct(percentualSalarial)} salarial.
+              </p>
+            )}
+          </div>
+        )}
+      </div>
 
       {/* Valor do acordo */}
       <div className="flex items-end gap-4 mb-4 flex-wrap">
@@ -152,10 +283,10 @@ export default function AcordoSimulador({ percentualSalarial, verbas, lapsoMeses
         </div>
         <div className="flex items-center gap-2 pb-1">
           <span className="px-3 py-1 rounded-full text-xs font-semibold bg-blue-100 text-blue-800 border border-blue-200">
-            % salarial no cálculo: {pct(percentualSalarial)}
+            % salarial no cálculo: {pct(pctSalarial)}
           </span>
           <span className="px-3 py-1 rounded-full text-xs font-semibold bg-amber-100 text-amber-800 border border-amber-200">
-            % indenizatório: {pct(1 - (percentualSalarial || 0))}
+            % indenizatório: {pct(1 - pctSalarial)}
           </span>
         </div>
       </div>
@@ -178,7 +309,7 @@ export default function AcordoSimulador({ percentualSalarial, verbas, lapsoMeses
               <p className="text-xs text-gray-400">
                 {modoDiscriminacao
                   ? 'Especifique as parcelas indenizatórias do acordo linha a linha'
-                  : `Base salarial = ${pct(percentualSalarial)} × ${fmt(valorAcordoNum)} = ${fmt(baseSalarialAcordo)}`}
+                  : `Base salarial = ${pct(pctSalarial)} × ${fmt(valorAcordoNum)} = ${fmt(baseSalarialAcordo)}`}
               </p>
             </div>
           </div>

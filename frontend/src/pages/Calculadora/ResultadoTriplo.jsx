@@ -4,6 +4,7 @@ import MemoriaCalculo from '../../components/MemoriaCalculo/index.jsx';
 import ExportBar from '../../components/ExportBar/index.jsx';
 import AcordoSimulador from '../../components/AcordoSimulador/index.jsx';
 import EncargosPrevidenciarios from '../../components/EncargosPrevidenciarios/index.jsx';
+import ParametrosCalculo from '../../components/ParametrosCalculo/index.jsx';
 import { useSalvarSimulacao } from '../../hooks/useCalculo.js';
 import { recalcularEncargos } from '../../utils/encargosCalc.js';
 
@@ -166,8 +167,6 @@ export default function ResultadoTriplo() {
     );
   }
 
-  const [mostrarDadosContrato, setMostrarDadosContrato] = useState(false);
-
   const totaisLiquidos = ORDEM.map((m) => computado[m]?.total || 0);
   const maxTotal = Math.max(...totaisLiquidos);
   const minTotal = Math.min(...totaisLiquidos);
@@ -280,76 +279,16 @@ export default function ResultadoTriplo() {
         {resultadoAtivo && (
           <div className="p-4 space-y-4">
 
-            {/* ── DADOS DO CONTRATO (colapsável) ── */}
-            <div className="border border-gray-200 rounded-lg bg-white">
-              <button
-                type="button"
-                onClick={() => setMostrarDadosContrato(v => !v)}
-                className="w-full flex items-center justify-between px-4 py-3 text-left hover:bg-gray-50 transition-colors rounded-lg"
-              >
-                <span className="font-titulo text-sm text-primaria">
-                  Dados do Contrato — {MODALIDADES[abaAtiva]}
-                </span>
-                <span className="text-gray-400 text-xs">{mostrarDadosContrato ? '▲ ocultar' : '▼ expandir'}</span>
-              </button>
-              {mostrarDadosContrato && (
-                <div className="px-4 pb-4 border-t border-gray-100">
-                  <div className="grid grid-cols-2 sm:grid-cols-3 gap-3 text-sm mt-3">
-                    <div>
-                      <p className="campo-label">Data de Admissão</p>
-                      <p className="font-mono text-xs">{dados.dataAdmissao ? new Date(dados.dataAdmissao + 'T12:00:00').toLocaleDateString('pt-BR') : '—'}</p>
-                    </div>
-                    <div>
-                      <p className="campo-label">Data de Dispensa</p>
-                      <p className="font-mono text-xs">{dados.dataDispensa ? new Date(dados.dataDispensa + 'T12:00:00').toLocaleDateString('pt-BR') : '—'}</p>
-                    </div>
-                    <div>
-                      <p className="campo-label">Remuneração Base</p>
-                      <p className="font-mono text-xs font-semibold">
-                        {formatBRL(dados.ultimoSalario)}
-                        {dados.comissoes > 0 ? ` + com. ${formatBRL(dados.comissoes)}` : ''}
-                        {dados.gorjetas > 0 ? ` + gorj. ${formatBRL(dados.gorjetas)}` : ''}
-                      </p>
-                    </div>
-                    <div>
-                      <p className="campo-label">Aviso Prévio</p>
-                      <p className="font-mono text-xs">
-                        {dados.avisoPrevioTrabalhado ? 'Trabalhado' : 'Indenizado'}
-                        {resultadoAtivo.temporal ? ` — ${resultadoAtivo.temporal.diasAvisoPrevio} dias` : ''}
-                      </p>
-                    </div>
-                    {resultadoAtivo.temporal?.marcoPrescricional && (
-                      <div>
-                        <p className="campo-label">Marco Prescricional</p>
-                        <p className="font-mono text-xs">{new Date(resultadoAtivo.temporal.marcoPrescricional).toLocaleDateString('pt-BR')}</p>
-                      </div>
-                    )}
-                    {resultadoAtivo.temporal && (
-                      <div>
-                        <p className="campo-label">Lapso c/ aviso</p>
-                        <p className="font-mono text-xs">{resultadoAtivo.temporal.lapsoComAviso?.meses} meses</p>
-                      </div>
-                    )}
-                    {resultadoAtivo.temporal?.mesesRemunerados != null && (
-                      <div>
-                        <p className="campo-label">Meses remunerados (FGTS)</p>
-                        <p className="font-mono text-xs">
-                          {Number(resultadoAtivo.temporal.mesesRemunerados).toLocaleString('pt-BR', { maximumFractionDigits: 2 })}
-                        </p>
-                      </div>
-                    )}
-                    {resultadoAtivo.temporal?.avos13 != null && (
-                      <div>
-                        <p className="campo-label">Avos 13º / férias prop.</p>
-                        <p className="font-mono text-xs">
-                          {resultadoAtivo.temporal.avos13}/12 · {resultadoAtivo.temporal.avosFerias}/12
-                        </p>
-                      </div>
-                    )}
-                  </div>
-                </div>
-              )}
-            </div>
+            {/* ── PARÂMETROS DO CÁLCULO ── */}
+            <ParametrosCalculo
+              dados={dados}
+              temporal={resultadoAtivo.temporal}
+              verbas={compAtivo.verbasExibidas}
+              modalidade={abaAtiva}
+              tabelasEncargos={resultadoAtivo.tabelasEncargos}
+              titulo={`Parâmetros do Cálculo — ${MODALIDADES[abaAtiva]}`}
+              compacto
+            />
 
             {/* ── VERBAS TRABALHISTAS ── */}
             <div>
@@ -565,6 +504,8 @@ export default function ResultadoTriplo() {
             1
           }
           tabelasEncargos={resultadoAtivo.tabelasEncargos}
+          dados={dados}
+          modalidade={abaAtiva}
         />
       )}
 

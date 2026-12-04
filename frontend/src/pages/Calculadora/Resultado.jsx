@@ -4,6 +4,7 @@ import MemoriaCalculo from '../../components/MemoriaCalculo/index.jsx';
 import ExportBar from '../../components/ExportBar/index.jsx';
 import AcordoSimulador from '../../components/AcordoSimulador/index.jsx';
 import EncargosPrevidenciarios from '../../components/EncargosPrevidenciarios/index.jsx';
+import ParametrosCalculo from '../../components/ParametrosCalculo/index.jsx';
 import { useSalvarSimulacao } from '../../hooks/useCalculo.js';
 
 function formatBRL(v) {
@@ -52,7 +53,6 @@ export default function Resultado() {
   const [salvoId, setSalvoId] = useState(null);
   const [salvando, setSalvando] = useState(false);
   const [mostrarAcordo, setMostrarAcordo] = useState(false);
-  const [mostrarDadosContrato, setMostrarDadosContrato] = useState(false);
 
   // Aplica overrides de verbasExcluidas e verbasEditadas sobre as verbas do resultado
   const verbasExibidas = useMemo(
@@ -201,67 +201,14 @@ export default function Resultado() {
         )}
       </div>
 
-      {/* ── 2. DADOS DO CONTRATO + PRAZOS (colapsável) ── */}
-      <div className="card">
-        <button
-          type="button"
-          onClick={() => setMostrarDadosContrato(v => !v)}
-          className="w-full flex items-center justify-between px-6 py-3 text-left hover:bg-gray-50 transition-colors"
-        >
-          <span className="font-titulo text-base text-primaria">Dados do Contrato e Prazos</span>
-          <span className="text-gray-400 text-xs">{mostrarDadosContrato ? '▲ ocultar' : '▼ expandir'}</span>
-        </button>
-        {mostrarDadosContrato && (
-          <div className="px-6 pb-5 border-t border-gray-100">
-            <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 text-sm mt-4">
-              <div><p className="campo-label">Admissão</p>
-                <p className="font-mono">{fmtDate(dataAdmissaoDate)}</p></div>
-              <div><p className="campo-label">Dispensa</p>
-                <p className="font-mono">{dados.dataDispensa ? new Date(dados.dataDispensa + 'T12:00:00').toLocaleDateString('pt-BR') : '—'}</p></div>
-              <div><p className="campo-label">Ajuizamento</p>
-                <p className="font-mono">{dados.dataAjuizamento ? new Date(dados.dataAjuizamento + 'T12:00:00').toLocaleDateString('pt-BR') : '—'}</p></div>
-              <div><p className="campo-label">Último Salário</p>
-                <p className="font-mono font-semibold">{formatBRL(dados.ultimoSalario)}</p></div>
-              <div className={temPrescricao ? 'col-span-2 bg-amber-50 rounded p-2 border border-amber-200' : ''}>
-                <p className="campo-label">Início do cálculo</p>
-                <p className="font-mono font-semibold">{fmtDate(dataInicioCalculo)}</p>
-                {temPrescricao && <p className="text-xs text-amber-700 mt-0.5">Marco prescricional (5 anos antes do ajuizamento)</p>}
-              </div>
-              {t && <>
-                <div><p className="campo-label">Aviso Prévio</p>
-                  <p className="font-mono">{dados.avisoPrevioTrabalhado ? 'Trabalhado' : 'Indenizado'} — {t?.diasAvisoPrevio ?? '—'} dias</p></div>
-                <div><p className="campo-label">Lapso c/ aviso</p>
-                  <p className="font-mono">{t.lapsoComAviso?.meses} meses</p></div>
-                <div><p className="campo-label">Lapso s/ aviso</p>
-                  <p className="font-mono">{t.lapsoSemAviso?.meses} meses</p></div>
-                <div><p className="campo-label">Término c/ aviso</p>
-                  <p className="font-mono">{t.dataEncerramentoComAviso ? new Date(t.dataEncerramentoComAviso).toLocaleDateString('pt-BR') : '—'}</p></div>
-                {t.mesesRemunerados != null && (
-                  <div><p className="campo-label">Meses remunerados (FGTS)</p>
-                    <p className="font-mono">{Number(t.mesesRemunerados).toLocaleString('pt-BR', { maximumFractionDigits: 2 })}</p></div>
-                )}
-                {t.avos13 != null && (
-                  <div><p className="campo-label">Avos de 13º</p>
-                    <p className="font-mono">{t.avos13}/12</p></div>
-                )}
-                {t.avosFerias != null && (
-                  <div><p className="campo-label">Avos de férias prop.</p>
-                    <p className="font-mono">{t.avosFerias}/12</p></div>
-                )}
-              </>}
-              {(dados.comissoes > 0 || dados.gorjetas > 0) && (
-                <div className="col-span-2 sm:col-span-4"><p className="campo-label">Composição Salarial</p>
-                  <p className="font-mono text-xs">
-                    Salário: {formatBRL(dados.ultimoSalario)}
-                    {dados.comissoes > 0 && ` + Comissões: ${formatBRL(dados.comissoes)}`}
-                    {dados.gorjetas > 0 && ` + Gorjetas: ${formatBRL(dados.gorjetas)}`}
-                  </p>
-                </div>
-              )}
-            </div>
-          </div>
-        )}
-      </div>
+      {/* ── 2. PARÂMETROS DO CÁLCULO ── */}
+      <ParametrosCalculo
+        dados={dados}
+        temporal={t}
+        verbas={verbasExibidas}
+        modalidade={dados.modalidade}
+        tabelasEncargos={resultado.tabelasEncargos}
+      />
 
       {/* ── 3. VERBAS TRABALHISTAS ── */}
       <div className="card">
@@ -481,6 +428,9 @@ export default function Resultado() {
             resultado.temporal?.lapsoComAviso?.meses ||
             resultado.temporal?.lapsoSemAviso?.meses || 1
           }
+          tabelasEncargos={resultado.tabelasEncargos}
+          dados={dados}
+          modalidade={dados.modalidade}
         />
       )}
 
