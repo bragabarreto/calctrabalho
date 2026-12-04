@@ -3,23 +3,11 @@
 const puppeteer = require('puppeteer');
 const fs = require('fs');
 const path = require('path');
+const { montarFichaParametros, dadosDasColunas } = require('./fichaParametros');
 
 function formatBRL(valor) {
   return new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(valor || 0);
 }
-
-function formatData(d) {
-  if (!d) return '—';
-  return new Date(d).toLocaleDateString('pt-BR');
-}
-
-const MODALIDADE_LABELS = {
-  sem_justa_causa: 'Dispensa sem Justa Causa',
-  pedido_demissao: 'Pedido de Demissão',
-  culpa_reciproca: 'Culpa Recíproca',
-  rescisao_indireta: 'Rescisão Indireta',
-  justa_causa: 'Dispensa por Justa Causa',
-};
 
 /**
  * Renderiza o template HTML substituindo variáveis simples e arrays
@@ -130,21 +118,21 @@ async function gerarPDF(simulacao, verbas) {
     conformidade.push({ nome: 'OJ 394 SDI-1 TST', valor: 'N\u00E3o aplic\u00E1vel (fato gerador anterior)', fonte: 'IRR-10169-57.2013.5.05.0024', vigencia: '20/03/2023' });
   }
 
+  // Ficha de parâmetros: usa o JSON persistido (Migration 018); simulações antigas caem nas colunas
+  const parametros = simulacao.parametros || dadosDasColunas(simulacao);
+  const meta = simulacao.resultado_meta || {};
+  const fichaParametros = montarFichaParametros({
+    dados: parametros,
+    temporal: meta.temporal,
+    verbas: verbas.map((v) => ({ codigo: v.codigo, nome: v.nome })),
+    modalidade: simulacao.modalidade,
+    tabelasEncargos: meta.tabelasEncargos,
+  });
+
   const dados = {
     nome: simulacao.nome,
     processo: simulacao.numero_processo || '—',
     dataGeracao: new Date().toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' }),
-    dataAdmissao: formatData(simulacao.data_admissao),
-    dataDispensa: formatData(simulacao.data_dispensa),
-    dataAjuizamento: formatData(simulacao.data_ajuizamento),
-    modalidade: MODALIDADE_LABELS[simulacao.modalidade] || simulacao.modalidade,
-    ultimoSalario: formatBRL(simulacao.ultimo_salario),
-    avisoPrevio: simulacao.aviso_previo_trabalhado ? 'Trabalhado' : 'Indenizado',
-    marcoPrescricional: '—',
-    lapsoComAvisoMeses: '—',
-    lapsoSemAvisoMeses: '—',
-    diasUteis6d: '—',
-    diasUteis5d: '—',
     verbas: verbasFormatadas,
     conformidade,
     subtotal: formatBRL(subtotal),
@@ -166,7 +154,8 @@ async function gerarPDF(simulacao, verbas) {
     totalDevidoReclamado: formatBRL(totalDevidoReclamado),
   };
 
-  const html = renderTemplate(template, dados);
+  // Substituição por função: a ficha contém HTML e valores como "R$", que o replace com string interpretaria
+  const html = renderTemplate(template, dados).replace('{{fichaParametros}}', () => fichaParametros);
 
   const browser = await puppeteer.launch({
     headless: 'new',

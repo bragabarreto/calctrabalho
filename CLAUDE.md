@@ -162,6 +162,7 @@ Suite Jest em `backend/__tests__/` com os seguintes módulos testados:
 | `multasArt467e477.test.js` | `src/services/calculo/verbas/multasArt467e477.js` | Base com gorjetas (art. 457), prazo de 10 dias, exclusão de verbas |
 | `inss.test.js` | `src/services/calculo/verbas/inss.js` | Tabela progressiva 2025 (4 faixas), teto R$ 908,86, INSS patronal 20%, IR RRA |
 | `reflexosCascata.test.js` | `src/services/calculo/reflexosCascata.js` | OJ 394 SDI-1 TST — cascata RSR em férias, 13o, FGTS e multa FGTS |
+| `fichaParametros.test.js` | `src/services/pdf/fichaParametros.js` | Ficha de parâmetros do PDF: seções condicionais, prescrição, escape de HTML, fallback de simulações antigas (`dadosDasColunas`) |
 
 ---
 

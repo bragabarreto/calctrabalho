@@ -28,11 +28,12 @@ async function criar(req, res, next) {
         meses_afastamento, verbas_excluidas, numero_processo, vara_numero, observacoes, tags,
         aplicar_honorarios_periciais, honorarios_periciais_valor, aplicar_custas,
         total_liquido, honorarios_valor, honorarios_periciais_calculado, custas_valor,
-        total_com_honorarios, juros_selic_valor, total_devido_reclamado
+        total_com_honorarios, juros_selic_valor, total_devido_reclamado,
+        parametros, resultado_meta
       ) VALUES (
         $1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18,$19,$20,
         $21,$22,$23,$24,$25,$26,$27,$28,$29,$30,$31,$32,$33,$34,$35,
-        $36,$37,$38,$39,$40,$41,$42,$43,$44,$45
+        $36,$37,$38,$39,$40,$41,$42,$43,$44,$45,$46,$47
       )`,
       [
         id, nome, descricao || null, modalidade,
@@ -60,6 +61,13 @@ async function criar(req, res, next) {
         resultado.totalComHonorarios || 0,
         resultado.juros?.valor || 0,
         resultado.totalComHonorarios + (resultado.juros?.valor || 0),
+        // Ficha de parâmetros do PDF (Migration 018)
+        JSON.stringify(dados),
+        JSON.stringify({
+          temporal: resultado.temporal || null,
+          tabelasEncargos: resultado.tabelasEncargos || null,
+          percentualSalarial: resultado.percentualSalarial ?? null,
+        }),
       ]
     );
 

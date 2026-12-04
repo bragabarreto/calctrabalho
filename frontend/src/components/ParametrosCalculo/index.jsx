@@ -410,8 +410,16 @@ export default function ParametrosCalculo({
                 </Item>
               )}
               {dados.adicionalNoturnoOJ97 && <Item label="OJ 97 SDI-1">Adicional noturno sobre HE</Item>}
-              {dados.regimeDigitacao && <Item label="Regime de digitação">Art. 72 CLT</Item>}
-              {dados.tipoAmbienteTermico && <Item label="Ambiente térmico">{dados.tipoAmbienteTermico}</Item>}
+              {dados.intervaloDigitacao && (
+                <Item label="Intervalo de digitação (art. 72 CLT)">
+                  Ciclo de {dados.regimeDigitacao === '50min' ? '50' : '90'} min
+                </Item>
+              )}
+              {dados.intervaloTermico && (
+                <Item label="Recuperação térmica (art. 253 CLT)">
+                  {dados.tipoAmbienteTermico === 'frio' ? 'Ambiente frio' : 'Ambiente quente'}
+                </Item>
+              )}
             </Grade>
           </Secao>
         )}
