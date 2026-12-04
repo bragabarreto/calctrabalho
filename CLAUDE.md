@@ -123,7 +123,7 @@ calctrabalho/
 
 **Backend:** Express 4, PostgreSQL (pg), Claude AI (anthropic), Puppeteer, Joi, Winston, Jest
 **Frontend:** React 18, Vite, Tailwind CSS, Zustand, TanStack Query, React Hook Form
-**Infra:** Docker Compose (PostgreSQL + PgAdmin), Railway (deploy)
+**Infra:** Docker Compose (PostgreSQL + PgAdmin) em dev; produção no Render (Docker, `render.yaml`) com PostgreSQL no Neon
 
 ---
 

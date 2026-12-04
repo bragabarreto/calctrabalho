@@ -52,7 +52,7 @@ app.use('/api/tr', trRoutes);
 app.use('/api/taxa-legal', taxaLegalRoutes);
 app.use('/api/inss-parametros', inssParametrosRoutes);
 
-// Health check — inclui diagnóstico de DB para facilitar debug no Railway
+// Health check — inclui diagnóstico de DB para facilitar debug em produção (Render)
 app.get('/api/health', async (req, res) => {
   const info = {
     status: 'ok',

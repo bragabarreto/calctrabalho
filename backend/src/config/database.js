@@ -2,7 +2,7 @@
 require('dotenv').config();
 const { Pool } = require('pg');
 
-// Railway fornece DATABASE_URL automaticamente; fallback para DB_URL ou variáveis individuais
+// Em produção (Render) DATABASE_URL aponta para o Neon; fallback para DB_URL ou variáveis individuais
 const connectionString =
   process.env.DATABASE_URL ||
   process.env.DB_URL ||
