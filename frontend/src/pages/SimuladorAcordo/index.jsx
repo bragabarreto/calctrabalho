@@ -372,6 +372,15 @@ export default function SimuladorAcordoPage() {
 
   const temDadosParaEstimar = dataAdmissao && dataDispensa && evalExpr(salario) > 0;
 
+  // Resumo fixo dos dados informados — acompanha a rolagem na coluna direita
+  const admDate = parseData(dataAdmissao);
+  const dispDate = parseData(dataDispensa);
+  const lapsoMeses = admDate && dispDate && dispDate >= admDate ? mesesCompletos(admDate, dispDate) : null;
+  const lapsoTexto = lapsoMeses == null
+    ? null
+    : `${Math.floor(lapsoMeses / 12)}a ${lapsoMeses % 12}m (${lapsoMeses} meses)`;
+  const temResumo = valorAcordo || dataAdmissao || dataDispensa || dataAjuizamento || salario;
+
   return (
     <div className="p-6 max-w-4xl mx-auto">
       <h2 className="font-titulo text-2xl text-primaria mb-1">Simulador de Acordo</h2>
@@ -721,8 +730,39 @@ export default function SimuladorAcordoPage() {
           </button>
         </div>
 
-        {/* Coluna direita — resultado */}
-        <div>
+        {/* Coluna direita — resumo dos dados + resultado (fixa ao rolar) */}
+        <div className="lg:sticky lg:top-4 lg:self-start lg:max-h-[calc(100vh-2rem)] lg:overflow-y-auto space-y-4">
+          {temResumo && (
+            <div className="card p-4 border border-gray-200 bg-gray-50">
+              <h3 className="font-titulo text-sm mb-2 text-primaria">Dados informados</h3>
+              <div className="grid grid-cols-2 gap-x-4 gap-y-2 text-sm">
+                <div>
+                  <p className="campo-label">Valor do acordo</p>
+                  <p className="font-mono font-semibold">{evalExpr(valorAcordo) > 0 ? fmt(evalExpr(valorAcordo)) : '—'}</p>
+                </div>
+                <div>
+                  <p className="campo-label">Último salário</p>
+                  <p className="font-mono">{evalExpr(salario) > 0 ? fmt(evalExpr(salario)) : '—'}</p>
+                </div>
+                <div>
+                  <p className="campo-label">Admissão</p>
+                  <p className="font-mono">{admDate ? formatDataBR(admDate) : '—'}</p>
+                </div>
+                <div>
+                  <p className="campo-label">Dispensa</p>
+                  <p className="font-mono">{dispDate ? formatDataBR(dispDate) : '—'}</p>
+                </div>
+                <div>
+                  <p className="campo-label">Ajuizamento</p>
+                  <p className="font-mono">{dataAjuizamento ? formatDataBR(parseData(dataAjuizamento)) : '—'}</p>
+                </div>
+                <div>
+                  <p className="campo-label">Tempo de contrato</p>
+                  <p className="font-mono">{lapsoTexto || '—'}</p>
+                </div>
+              </div>
+            </div>
+          )}
           {resultado ? (
             <div className="space-y-4">
               {/* Composição do acordo */}

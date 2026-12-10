@@ -61,7 +61,7 @@ export default function App() {
     <BrowserRouter>
       <div className="flex min-h-screen">
         <Sidebar />
-        <main className="flex-1 overflow-auto">
+        <main className="flex-1 min-w-0">
           <Routes>
             <Route path="/" element={<CalculadoraPage />} />
             <Route path="/historico" element={<HistoricoPage />} />
