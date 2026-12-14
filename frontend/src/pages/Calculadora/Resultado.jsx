@@ -4,7 +4,7 @@ import MemoriaCalculo from '../../components/MemoriaCalculo/index.jsx';
 import ExportBar from '../../components/ExportBar/index.jsx';
 import AcordoSimulador from '../../components/AcordoSimulador/index.jsx';
 import EncargosPrevidenciarios from '../../components/EncargosPrevidenciarios/index.jsx';
-import ParametrosCalculo from '../../components/ParametrosCalculo/index.jsx';
+import ParametrosCalculo, { ParametrosResumo } from '../../components/ParametrosCalculo/index.jsx';
 import { useSalvarSimulacao } from '../../hooks/useCalculo.js';
 
 function formatBRL(v) {
@@ -155,7 +155,8 @@ export default function Resultado() {
   const fmtDate = (d) => d ? d.toLocaleDateString('pt-BR') : '—';
 
   return (
-    <div className="max-w-5xl space-y-4">
+    <div className="flex gap-4 items-start">
+    <div className="max-w-5xl space-y-4 flex-1 min-w-0">
 
       {/* ── 1. HEADER ── */}
       <div className="card p-6">
@@ -457,6 +458,12 @@ export default function Resultado() {
         <button className="btn-secundario" onClick={() => setStep(8)}>← Editar Multas/Despesas</button>
         <button className="btn-secundario" onClick={resetar}>Nova Simulação</button>
       </div>
+    </div>
+
+    {/* ── RESUMO FIXO (acompanha a rolagem) ── */}
+    <aside className="hidden xl:block w-64 shrink-0 sticky top-4 max-h-[calc(100vh-2rem)] overflow-y-auto">
+      <ParametrosResumo dados={dados} temporal={t} modalidade={dados.modalidade} />
+    </aside>
     </div>
   );
 }

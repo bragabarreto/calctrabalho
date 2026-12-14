@@ -114,6 +114,103 @@ function Tabela({ colunas, linhas }) {
   );
 }
 
+// ─── Resumo compacto (coluna lateral fixa) ───────────────────────────────────
+
+function Linha({ label, children, destaque }) {
+  return (
+    <div className="flex justify-between gap-2 py-1 border-b border-gray-100 last:border-0">
+      <span className="text-xs text-gray-500 shrink-0">{label}</span>
+      <span className={`text-xs font-mono text-right ${destaque ? 'font-semibold' : ''}`}>{children}</span>
+    </div>
+  );
+}
+
+/**
+ * ParametrosResumo — versão compacta da ficha, para acompanhar a rolagem ao lado
+ * da tabela de verbas. Mostra só o essencial; a ficha completa continua no topo.
+ */
+export function ParametrosResumo({ dados = {}, temporal, modalidade, alvoFicha = 'parametros-calculo' }) {
+  const t = temporal || {};
+  const mod = modalidade || dados.modalidade;
+  const marco = t.marcoPrescricional ? String(t.marcoPrescricional).slice(0, 10) : null;
+  const temPrescricao = !!(marco && dados.dataAdmissao && marco > dados.dataAdmissao);
+  const inicioCalculo = temPrescricao ? marco : dados.dataAdmissao;
+  const periodosJornada = dados.jornadaPeriodos || [];
+  const temJornada = periodosJornada.length > 0 || temValor(dados.qtdeHorasExtrasMensais);
+
+  const irParaFicha = () =>
+    document.getElementById(alvoFicha)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+
+  return (
+    <div className="card p-4">
+      <div className="flex items-center justify-between mb-2">
+        <h4 className="font-titulo text-sm text-primaria">Resumo do cálculo</h4>
+        <button type="button" onClick={irParaFicha} className="text-xs text-indigo-600 hover:text-indigo-800">
+          Ficha completa ↑
+        </button>
+      </div>
+
+      <p className="campo-label mb-1">Contrato</p>
+      <Linha label="Admissão">{fmtData(dados.dataAdmissao)}</Linha>
+      <Linha label="Dispensa">{fmtData(dados.dataDispensa)}</Linha>
+      <Linha label="Ajuizamento">{fmtData(dados.dataAjuizamento)}</Linha>
+      {dados.dataPgtoRescisorio && <Linha label="Pgto. rescisório">{fmtData(dados.dataPgtoRescisorio)}</Linha>}
+      <Linha label="Modalidade">{MODALIDADE_LABELS[mod] || mod || '—'}</Linha>
+      <Linha label="Aviso prévio">
+        {dados.avisoPrevioTrabalhado ? 'Trabalhado' : 'Indenizado'}
+        {t.diasAvisoPrevio != null ? ` · ${t.diasAvisoPrevio}d` : ''}
+      </Linha>
+
+      <p className="campo-label mt-3 mb-1">Apuração</p>
+      <div className={temPrescricao ? 'bg-amber-50 border border-amber-200 rounded px-2 mb-1' : ''}>
+        <Linha label="Início do cálculo" destaque>{fmtData(inicioCalculo)}</Linha>
+        {temPrescricao && <p className="text-[10px] text-amber-700 pb-1">Marco prescricional (Súm. 308 TST)</p>}
+      </div>
+      {t.lapsoComAviso && <Linha label="Lapso c/ aviso">{t.lapsoComAviso.meses} meses</Linha>}
+      {t.mesesRemunerados != null && <Linha label="Meses FGTS">{fmtNum(t.mesesRemunerados)}</Linha>}
+      {t.avos13 != null && <Linha label="Avos 13º">{t.avos13}/12</Linha>}
+      {t.avosFerias != null && <Linha label="Avos férias">{t.avosFerias}/12</Linha>}
+
+      <p className="campo-label mt-3 mb-1">Remuneração</p>
+      <Linha label="Último salário" destaque>{fmtBRL(dados.ultimoSalario)}</Linha>
+      {temValor(dados.mediaSalarial) && <Linha label="Média salarial">{fmtBRL(dados.mediaSalarial)}</Linha>}
+      {temValor(dados.comissoes) && <Linha label="Comissões">{fmtBRL(dados.comissoes)}</Linha>}
+      {temValor(dados.gorjetas) && <Linha label="Gorjetas">{fmtBRL(dados.gorjetas)}</Linha>}
+      {(dados.historicosSalariais || []).some((h) => (h.parcelas || []).length > 0) && (
+        <Linha label="Histórico salarial">informado</Linha>
+      )}
+
+      {(temJornada || temValor(dados.adicionalInsalubridadePercentual) || temValor(dados.adicionalPericulosidadePercentual)) && (
+        <>
+          <p className="campo-label mt-3 mb-1">Jornada e adicionais</p>
+          {temJornada && (
+            <Linha label="Jornada">
+              {periodosJornada.length > 0
+                ? `${periodosJornada.length} período(s)`
+                : `${fmtNum(dados.qtdeHorasExtrasMensais, 1)} HE/mês · ${fmtPct(dados.adicionalHoraExtra)}`}
+            </Linha>
+          )}
+          {temValor(dados.adicionalInsalubridadePercentual) && (
+            <Linha label="Insalubridade">{fmtPct(dados.adicionalInsalubridadePercentual)} s/ SM</Linha>
+          )}
+          {temValor(dados.adicionalPericulosidadePercentual) && (
+            <Linha label="Periculosidade">{fmtPct(dados.adicionalPericulosidadePercentual)}</Linha>
+          )}
+        </>
+      )}
+
+      <p className="campo-label mt-3 mb-1">Deduções e despesas</p>
+      {temValor(dados.fgtsDepositado) && <Linha label="FGTS depositado">{fmtBRL(dados.fgtsDepositado)}</Linha>}
+      {dados.fgtsIntegralizado && <Linha label="FGTS">integralizado</Linha>}
+      {temValor(dados.valorPago) && <Linha label="Pago na rescisão">{fmtBRL(dados.valorPago)}</Linha>}
+      <Linha label="Honorários">{fmtPct(dados.percentualHonorarios ?? 0.15)}</Linha>
+      <Linha label="Custas">{dados.aplicarCustas ? '2%' : 'não'}</Linha>
+      {dados.aplicarHonorariosPericiais && <Linha label="Periciais">{fmtBRL(dados.honorariosPericiaisValor)}</Linha>}
+      {dados.aplicarMulta467 && <Linha label="Multa art. 467">sim</Linha>}
+    </div>
+  );
+}
+
 // ─── Componente principal ────────────────────────────────────────────────────
 
 const TODAS_SECOES = [
@@ -663,6 +760,6 @@ export default function ParametrosCalculo({
     </>
   );
 
-  if (compacto) return <div>{conteudo}</div>;
-  return <div className="card p-6">{conteudo}</div>;
+  if (compacto) return <div id="parametros-calculo">{conteudo}</div>;
+  return <div id="parametros-calculo" className="card p-6">{conteudo}</div>;
 }

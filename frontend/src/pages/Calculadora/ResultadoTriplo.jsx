@@ -4,7 +4,7 @@ import MemoriaCalculo from '../../components/MemoriaCalculo/index.jsx';
 import ExportBar from '../../components/ExportBar/index.jsx';
 import AcordoSimulador from '../../components/AcordoSimulador/index.jsx';
 import EncargosPrevidenciarios from '../../components/EncargosPrevidenciarios/index.jsx';
-import ParametrosCalculo from '../../components/ParametrosCalculo/index.jsx';
+import ParametrosCalculo, { ParametrosResumo } from '../../components/ParametrosCalculo/index.jsx';
 import { useSalvarSimulacao } from '../../hooks/useCalculo.js';
 import { recalcularEncargos } from '../../utils/encargosCalc.js';
 
@@ -180,7 +180,8 @@ export default function ResultadoTriplo() {
   ];
 
   return (
-    <div className="max-w-5xl">
+    <div className="flex gap-4 items-start">
+    <div className="max-w-5xl flex-1 min-w-0">
       {/* Header */}
       <div className="card p-6 mb-4">
         <div className="flex flex-col sm:flex-row justify-between items-start gap-4">
@@ -526,6 +527,14 @@ export default function ResultadoTriplo() {
           Nova Simulação
         </button>
       </div>
+    </div>
+
+    {/* ── RESUMO FIXO (acompanha a rolagem) ── */}
+    {resultadoAtivo && (
+      <aside className="hidden xl:block w-64 shrink-0 sticky top-4 max-h-[calc(100vh-2rem)] overflow-y-auto">
+        <ParametrosResumo dados={dados} temporal={resultadoAtivo.temporal} modalidade={abaAtiva} />
+      </aside>
+    )}
     </div>
   );
 }
