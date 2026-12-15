@@ -3,6 +3,7 @@
 const db = require('../config/database');
 const { calcular } = require('../services/calculo/engine');
 const { v4: uuidv4 } = require('uuid');
+const { dadosDasColunas } = require('../services/pdf/fichaParametros');
 
 async function criar(req, res, next) {
   try {
@@ -130,7 +131,11 @@ async function obter(req, res, next) {
       [id]
     );
 
-    res.json({ sucesso: true, simulacao: rows[0], verbas });
+    // Simulações anteriores à migration 018 não têm a coluna parametros preenchida:
+    // reconstrói a partir das colunas escalares (mesmo fallback usado no PDF).
+    const simulacao = { ...rows[0], parametros: rows[0].parametros || dadosDasColunas(rows[0]) };
+
+    res.json({ sucesso: true, simulacao, verbas });
   } catch (err) {
     next(err);
   }

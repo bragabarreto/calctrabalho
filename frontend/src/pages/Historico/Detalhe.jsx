@@ -3,6 +3,7 @@ import { useParams, Link } from 'react-router-dom';
 import { useSimulacao } from '../../hooks/useSimulacao.js';
 import MemoriaCalculo from '../../components/MemoriaCalculo/index.jsx';
 import ExportBar from '../../components/ExportBar/index.jsx';
+import ParametrosCalculo, { ParametrosResumo } from '../../components/ParametrosCalculo/index.jsx';
 
 function formatBRL(v) {
   return new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(v || 0);
@@ -37,8 +38,12 @@ export default function HistoricoDetalhe() {
   const total = Math.max(0, subtotal - deducoes.total);
   const honorarios = total * parseFloat(s.percentual_honorarios);
 
+  const parametros = s.parametros || {};
+  const temporal = s.resultado_meta?.temporal;
+  const tabelasEncargos = s.resultado_meta?.tabelasEncargos;
+
   return (
-    <div className="p-6 max-w-5xl">
+    <div className="p-6">
       <div className="bg-primaria text-white px-6 py-4 -mx-6 -mt-6 mb-6 flex justify-between items-center">
         <div>
           <h2 className="font-titulo text-2xl">{s.nome}</h2>
@@ -47,8 +52,21 @@ export default function HistoricoDetalhe() {
         <Link to="/historico" className="text-blue-200 hover:text-white text-sm">← Voltar</Link>
       </div>
 
+      <div className="flex gap-4 items-start">
+      <div className="max-w-5xl flex-1 min-w-0">
+
       <div className="flex justify-end mb-4">
         <ExportBar salvoId={id} />
+      </div>
+
+      <div className="mb-4">
+        <ParametrosCalculo
+          dados={parametros}
+          temporal={temporal}
+          verbas={verbasFormatadas}
+          modalidade={s.modalidade}
+          tabelasEncargos={tabelasEncargos}
+        />
       </div>
 
       <div className="card mb-4">
@@ -63,6 +81,13 @@ export default function HistoricoDetalhe() {
           honorarios={honorarios}
           totalComHonorarios={total + honorarios}
         />
+      </div>
+      </div>
+
+      {/* ── RESUMO FIXO (acompanha a rolagem) ── */}
+      <aside className="hidden xl:block w-64 shrink-0 sticky top-4 max-h-[calc(100vh-2rem)] overflow-y-auto">
+        <ParametrosResumo dados={parametros} temporal={temporal} modalidade={s.modalidade} />
+      </aside>
       </div>
     </div>
   );
